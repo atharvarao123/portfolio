@@ -29,13 +29,11 @@ const projects = [
   },
   {
     name: "CHIP-8",
-    line: "A CHIP-8 interpreter in C",
     github: "https://github.com/atharvarao123/chip8",
     demo: "chip8",
   },
   {
     name: "Smart Doorbell",
-    line: "When the ultrasonic sensor detects a visitor, both boards start streaming over UDP. They stop when the visitor leaves.",
     github: "https://github.com/atharvarao123/smart-doorbell",
     demo: "doorbell",
   },
@@ -61,7 +59,7 @@ export default function ProjectsView() {
           )}
           <div className="project-copy">
             <h2>{project.name}</h2>
-            <p>{project.line}</p>
+            {"line" in project && <p>{project.line}</p>}
             {project.github ? (
               <p>
                 <a href={project.github} target="_blank" rel="noreferrer">
