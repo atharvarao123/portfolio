@@ -1,0 +1,132 @@
+.stage {
+  width: 100%;
+  min-height: clamp(22rem, 60svh, 32rem);
+  display: grid;
+  place-items: center;
+  padding-top: 2.5rem;
+}
+
+.arcade {
+  width: min(100%, 32rem);
+}
+
+.display {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  image-rendering: pixelated;
+  outline: 1px solid #393939;
+  outline-offset: 8px;
+}
+
+.display[data-snake="true"] {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.stage button,
+.tools select {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 5vw, 2rem);
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: #ababab;
+}
+
+.tools select,
+.tools button {
+  color: #ededed;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: #686868;
+  text-underline-offset: 4px;
+}
+
+.tools select:hover,
+.tools button:hover {
+  text-decoration-color: currentColor;
+}
+
+.tools option {
+  background: #111;
+}
+
+.hint {
+  color: #aaa;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 44px);
+  justify-content: center;
+  font: 0.95rem ui-monospace, monospace;
+}
+
+.keypad button {
+  height: 44px;
+  touch-action: manipulation;
+}
+
+.keypad button:is(:hover, :active, :focus-visible) {
+  background: #222;
+}
+
+.registers {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.45rem 0;
+  margin: 0.5rem auto 0;
+  font: 0.8rem/1.5 ui-monospace, monospace;
+  text-align: center;
+  color: #999;
+}
+
+.registers div {
+  grid-column: 1 / -1;
+  color: white;
+  margin-bottom: 0.25rem;
+}
+
+.registers b {
+  font-weight: 400;
+  color: white;
+}
+
+.flow {
+  display: block;
+  width: min(100%, 34rem);
+  margin-block: clamp(4rem, 12svh, 7rem) 2rem;
+  font-size: 18px;
+}
+
+@media (max-width: 30rem) {
+  .flow { font-size: 21px; }
+}
+
+.touch {
+  display: none;
+}
+
+@media (pointer: coarse), (hover: none) {
+  .touch { display: inline; }
+  .mouse { display: none; }
+}
+
+@media (max-width: 34rem) {
+  .stage { min-height: clamp(18rem, 44svh, 25rem); }
+  .arcade { width: calc(100% - 1.5rem); }
+  .tools { gap: clamp(0.5rem, 4vw, 1.25rem); }
+  .registers { grid-template-columns: repeat(4, 1fr); }
+}

@@ -1,0 +1,203 @@
+:root {
+  --background: #000000;
+  --foreground: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  height: 100%;
+  color-scheme: dark;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100%;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.stage {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2rem, 7svh, 5rem);
+  padding-block: 1.5rem;
+}
+
+.creation {
+  width: 100%;
+  height: auto;
+  max-height: 60svh;
+  user-select: none;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding-inline: 1.25rem;
+  text-align: center;
+}
+
+.block h1,
+.block p {
+  max-width: 100%;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  opacity: 0.55;
+}
+
+:is(a, button, canvas):focus-visible {
+  outline: 1px solid var(--foreground);
+  outline-offset: 4px;
+}
+
+.projects-link {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 0.35em;
+  min-height: 44px;
+  margin-block: -0.35rem;
+  padding-inline: 0.75rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: #888;
+  text-underline-offset: 0.24em;
+}
+
+.projects-link:is(:hover, :focus-visible) {
+  opacity: 1;
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .projects-link svg {
+    transition: transform 160ms ease-out;
+  }
+
+  .projects-link:is(:hover, :focus-visible) svg {
+    transform: translateX(0.22em);
+  }
+}
+
+.projects {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 1.25rem 3rem;
+  gap: 2.75rem;
+}
+
+.projects-back,
+.projects-contact,
+.project-copy,
+.project-copy h2,
+.project-copy p {
+  font-size: inherit;
+  font-weight: inherit;
+  text-align: center;
+}
+
+.project {
+  width: min(100%, 42rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.project-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 34rem;
+  text-wrap: balance;
+}
+
+.viewer {
+  position: relative;
+  width: 100%;
+  height: min(76dvh, 40rem);
+  background: #000;
+  touch-action: none;
+}
+
+.viewer canvas,
+.viewer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.viewer img {
+  position: absolute;
+  inset: 0;
+}
+
+@media (max-height: 32rem) and (orientation: landscape) {
+  .stage {
+    gap: 4svh;
+    padding-block: 0.75rem;
+  }
+
+  .creation {
+    max-height: 50svh;
+  }
+
+  .block {
+    font-size: 1rem;
+    gap: 0.25rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  body {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .projects {
+    padding: 1.25rem 1rem 2.5rem;
+    gap: 2.25rem;
+  }
+
+  .viewer {
+    height: min(64dvh, 30rem);
+  }
+}
