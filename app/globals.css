@@ -122,6 +122,30 @@ a:hover {
   gap: 2.75rem;
 }
 
+.projects-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.projects-nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.projects-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.projects-nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
+}
+
 .projects-back,
 .projects-contact,
 .project-copy,
@@ -167,6 +191,10 @@ a:hover {
 .viewer img {
   position: absolute;
   inset: 0;
+}
+
+.viewer img[hidden] {
+  display: none;
 }
 
 @media (max-height: 32rem) and (orientation: landscape) {

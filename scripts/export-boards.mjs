@@ -338,7 +338,7 @@ async function optimize(glbPath) {
   // Preserve the layer identity across batching and compression.
   for (const node of document.getRoot().listNodes()) {
     const name = node.getMesh()?.getName();
-    if (name === "oled_screen" || /_(silkscreen|soldermask|PCB)$/.test(name)) node.setName(name);
+    if (name === "oled_screen" || /_(silkscreen|soldermask|PCB|copper|pad|via)$/.test(name)) node.setName(name);
   }
   await document.transform(
     batchMeshes({ keepMeshes: true }),
@@ -350,7 +350,7 @@ async function optimize(glbPath) {
   await io.write(glbPath, document);
 }
 
-function exportBoard(pcbPath, glbPath) {
+function exportBoard(pcbPath, glbPath, extraArgs = []) {
   run(kicadCli, [
     "pcb",
     "export",
@@ -362,6 +362,7 @@ function exportBoard(pcbPath, glbPath) {
     "--include-pads",
     "--include-tracks",
     "--include-zones",
+    ...extraArgs,
     "-o",
     glbPath,
     pcbPath,
@@ -392,8 +393,29 @@ function renderPoster(pcbPath, pngPath) {
 }
 
 async function main() {
+  const selected = process.argv[2];
+  if (selected && selected !== "devboard") {
+    throw new Error("Usage: node scripts/export-boards.mjs [devboard]");
+  }
   mkdirSync(workDir, { recursive: true });
   mkdirSync(outDir, { recursive: true });
+  if (selected === "devboard") {
+    const pcbPath = join(workDir, "devboard.kicad_pcb");
+    // The source footprint points to a missing 1U model. The intended module is
+    // WROOM-1 (PCB antenna); correct only the rendering copy, not the PCB design.
+    const source = readFileSync(join(boardsDir, "devboard.kicad_pcb"), "utf8");
+    writeFileSync(pcbPath, source.replace(
+      "/ESP32-S3-WROOM-1U.step", "/ESP32-S3-WROOM-1.step",
+    ));
+    copyFileSync(join(boardsDir, "devboard.kicad_pro"), join(workDir, "devboard.kicad_pro"));
+    const glbPath = join(outDir, "devboard.glb");
+    exportBoard(pcbPath, glbPath, ["--include-inner-copper", "--cut-vias-in-body"]);
+    await optimize(glbPath);
+    renderPoster(pcbPath, join(outDir, "devboard.png"));
+    if (!process.env.KEEP_EXPORT_WORK) rmSync(workDir, { recursive: true, force: true });
+    console.log("Exported devboard to public/boards");
+    return;
+  }
   mkdirSync(join(boardsDir, "models"), { recursive: true });
   writeGeneratedModels();
 

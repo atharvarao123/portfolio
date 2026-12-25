@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ProjectsShell from "./ProjectsShell";
 import ProjectsView from "./ProjectsView";
 
 export const metadata: Metadata = {
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function Projects() {
-  return <ProjectsView />;
+  return (
+    <ProjectsShell active="hardware">
+      <ProjectsView />
+    </ProjectsShell>
+  );
 }

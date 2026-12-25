@@ -1,9 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import Doorbell from "./Doorbell";
-import SoftwareDemo from "./SoftwareDemo";
 
 const BoardViewer = dynamic(() => import("./BoardViewer"), {
   ssr: false,
@@ -20,6 +17,13 @@ const projects = [
     eager: true,
   },
   {
+    name: "ESP32-S3 Devboard",
+    github: null,
+    model: "/boards/devboard.glb",
+    poster: "/boards/devboard.png",
+    eager: false,
+  },
+  {
     name: "Macropad",
     line: "3×3 macropad with an OLED",
     github: "https://github.com/atharvarao123/macropadv2",
@@ -27,36 +31,19 @@ const projects = [
     poster: "/boards/macropad.png",
     eager: false,
   },
-  {
-    name: "CHIP-8",
-    github: "https://github.com/atharvarao123/chip8",
-    demo: "chip8",
-  },
-  {
-    name: "Smart Doorbell",
-    github: "https://github.com/atharvarao123/smart-doorbell",
-    demo: "doorbell",
-  },
 ] as const;
 
 export default function ProjectsView() {
   return (
-    <main className="projects">
-      <p className="projects-back">
-        <Link href="/">Back</Link>
-      </p>
+    <>
       {projects.map((project) => (
         <section className="project" key={project.name}>
-          {"demo" in project ? (
-            project.demo === "doorbell" ? <Doorbell /> : <SoftwareDemo />
-          ) : (
-            <BoardViewer
-              src={project.model}
-              poster={project.poster}
-              label={`${project.name} 3D board`}
-              eager={project.eager}
-            />
-          )}
+          <BoardViewer
+            src={project.model}
+            poster={project.poster}
+            label={`${project.name} 3D board`}
+            eager={project.eager}
+          />
           <div className="project-copy">
             <h2>{project.name}</h2>
             {"line" in project && <p>{project.line}</p>}
@@ -70,10 +57,6 @@ export default function ProjectsView() {
           </div>
         </section>
       ))}
-      <p className="projects-contact">
-        contact:{" "}
-        <a href="mailto:atharvaurao@gmail.com">atharvaurao@gmail.com</a>
-      </p>
-    </main>
+    </>
   );
 }

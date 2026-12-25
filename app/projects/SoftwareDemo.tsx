@@ -1,3 +1,5 @@
+"use client";
+
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import styles from "./demos.module.css";
 

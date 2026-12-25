@@ -117,6 +117,7 @@ type Game = ReturnType<typeof connect>;
 export default function Chip8({ visible, reducedMotion }: DemoProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
+  const session = useRef<{ rom: Rom; game: Game } | null>(null);
   const [rom, setRom] = useState<Rom>("snake");
   const [game, setGame] = useState<Game>();
   const [failed, setFailed] = useState(false);
@@ -127,13 +128,20 @@ export default function Chip8({ visible, reducedMotion }: DemoProps) {
   const stopped = paused ?? (snake || reducedMotion);
 
   useEffect(() => {
+    // Activity restarts effects but preserves state and the canvas. Keep the
+    // same CPU so resumed timers and the inspector still refer to that state.
+    if (session.current?.rom === rom) return;
     const controller = new AbortController();
     const { signal } = controller;
     Promise.all([
       loadInterpreter(),
       binary(`/chip8/${rom}.ch8`, signal),
     ]).then(([module, bytes]) => {
-      if (canvas.current && !signal.aborted) setGame(connect(module, bytes, canvas.current));
+      if (canvas.current && !signal.aborted) {
+        const nextGame = connect(module, bytes, canvas.current);
+        session.current = { rom, game: nextGame };
+        setGame(nextGame);
+      }
     }).catch(() => {
       if (!signal.aborted) setFailed(true);
     });
@@ -226,7 +234,10 @@ export default function Chip8({ visible, reducedMotion }: DemoProps) {
         ) : (
           <>
             <select aria-label="CHIP-8 ROM" value={rom} onChange={(event) => {
+              session.current = null;
+              pointer.current = null;
               setGame(undefined);
+              setInspect(undefined);
               setFailed(false);
               setPaused(undefined);
               setRom(event.target.value as Rom);

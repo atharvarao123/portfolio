@@ -14,6 +14,25 @@ type BoardViewerProps = {
   eager?: boolean;
 };
 
+function disposeModel(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    geometries.add(object.geometry);
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      materials.add(material);
+      for (const value of Object.values(material)) {
+        if (value instanceof THREE.Texture) textures.add(value);
+      }
+    }
+  });
+  textures.forEach((texture) => texture.dispose());
+  materials.forEach((material) => material.dispose());
+  geometries.forEach((geometry) => geometry.dispose());
+}
+
 export default function BoardViewer({
   src,
   poster,
@@ -21,8 +40,8 @@ export default function BoardViewer({
   eager = false,
 }: BoardViewerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const posterRef = useRef<HTMLImageElement>(null);
   const [active, setActive] = useState(eager);
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -41,6 +60,10 @@ export default function BoardViewer({
   useEffect(() => {
     const host = hostRef.current;
     if (!host || !active) return;
+    // Activity preserves state but disposes effects on route changes. Restore
+    // the poster until this new renderer has produced its first complete frame.
+    const poster = posterRef.current!;
+    poster.hidden = false;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x000000);
@@ -89,6 +112,8 @@ export default function BoardViewer({
     let visible = false;
     let disposed = false;
     let radius = 0;
+    let mobilePixelRatio = 2;
+    const modelSize = new THREE.Vector3();
     let fitDistance = 0;
     let oled: ReturnType<typeof mountOled>;
     let timer: number | undefined;
@@ -104,7 +129,7 @@ export default function BoardViewer({
         renderer.render(scene, camera);
         if (firstFrame) {
           firstFrame = false;
-          setReady(true);
+          poster.hidden = true;
         }
       });
     };
@@ -126,13 +151,13 @@ export default function BoardViewer({
       const height = host.clientHeight;
       if (!width || !height || !radius) return;
       const mobile = window.innerWidth < 720;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? mobilePixelRatio : 2));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
-      const limitingAngle = Math.atan(Math.tan(halfFov) * Math.min(camera.aspect, 1));
       const zoom = fitDistance ? camera.position.length() / fitDistance : 1;
-      fitDistance = radius * 1.01 / Math.sin(limitingAngle);
+      fitDistance = 1.12 * Math.max(modelSize.z / 2 / Math.tan(halfFov),
+        modelSize.x / 2 / (Math.tan(halfFov) * camera.aspect)) + modelSize.y / 2;
       controls.minDistance = radius * 1.25;
       controls.maxDistance = fitDistance * 2.5;
       camera.near = radius * 0.2;
@@ -157,12 +182,21 @@ export default function BoardViewer({
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     loader.load(src, (gltf) => {
-      if (disposed) return;
+      if (disposed) {
+        disposeModel(gltf.scene);
+        return;
+      }
       const model = gltf.scene;
       model.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
-        const isSilk = object.name.endsWith("_silkscreen");
-        const isMask = object.name.includes("_soldermask");
+        // Older exports preserve copper identity on the mesh, not the node.
+        // Resolve it from glTF metadata without rebuilding or enlarging assets.
+        const meshIndex = gltf.parser.associations.get(object)?.meshes;
+        const meshName: string = meshIndex === undefined
+          ? object.name
+          : gltf.parser.json.meshes[meshIndex].name ?? object.name;
+        const isSilk = meshName.endsWith("_silkscreen");
+        const isMask = meshName.includes("_soldermask");
         const materials = Array.isArray(object.material)
           ? object.material
           : [object.material];
@@ -174,7 +208,7 @@ export default function BoardViewer({
           }
           // Only the mask should blend. The substrate and ink must occlude
           // it by depth, not change order as the viewpoint crosses the board.
-          if (isSilk || object.name.endsWith("_PCB")) {
+          if (isSilk || meshName.endsWith("_PCB")) {
             material.transparent = false;
             material.opacity = 1;
             material.depthWrite = true;
@@ -186,8 +220,17 @@ export default function BoardViewer({
           }
           if (isMask) {
             material.depthWrite = false;
-            material.opacity = 0.92;
-            material.color.setHex(0x15503b);
+            material.opacity = 0.62;
+            material.color.setHex(0x426b4c);
+          }
+          if (material instanceof THREE.MeshStandardMaterial) {
+            if (meshName.endsWith("_copper") || meshName.endsWith("_via")) {
+              material.color.setHex(0x91a67a);
+              material.metalness = 0;
+            } else if (meshName.endsWith("_PCB")) {
+              material.color.setHex(0x314632);
+              material.metalness = 0;
+            }
           }
         }
         if (isSilk) object.renderOrder = 1;
@@ -195,9 +238,13 @@ export default function BoardViewer({
       scene.add(model);
 
       const box = new THREE.Box3().setFromObject(model);
+      box.getSize(modelSize);
       const sphere = box.getBoundingSphere(new THREE.Sphere());
       radius = sphere.radius;
       oled = mountOled(model);
+      // The Macropad's dense keycaps and OLED retain their existing mobile
+      // render budget; sharper copper comes from materials, not extra polygons.
+      if (oled) mobilePixelRatio = 1.5;
       model.position.sub(sphere.center);
 
       controls.enabled = true;
@@ -221,25 +268,16 @@ export default function BoardViewer({
       controls.dispose();
       renderer.dispose();
       renderer.domElement.remove();
-      scene.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material)
-            ? object.material
-            : [object.material];
-          for (const material of materials) material.dispose();
-        }
-      });
+      disposeModel(scene);
+      poster.hidden = false;
     };
   }, [active, src]);
 
   return (
     <div className="viewer" ref={hostRef} aria-label={label}>
-      {!ready && (
-        // Poster is a static export of the same board.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster} alt="" />
-      )}
+      {/* Poster remains available when Activity restarts the renderer. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img ref={posterRef} src={poster} alt="" />
     </div>
   );
 }
